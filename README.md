@@ -1,202 +1,225 @@
-# Candora Confectionery Co. - Customer Analytics and RFM Segmentation
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Candora RFM Customer Analytics - README</title>
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; line-height: 1.6; max-width: 900px; margin: 40px auto; padding: 0 20px; color: #222; }
+h1 { border-bottom: 2px solid #333; padding-bottom: 8px; }
+h2 { color: #1a365d; margin-top: 32px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+h3 { color: #2c5282; }
+code, pre { background: #f6f8fa; border-radius: 6px; font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; font-size: 13px; }
+pre { padding: 12px; overflow-x: auto; border: 1px solid #e1e4e8; }
+ul { padding-left: 20px; }
+.badge { display: inline-block; background: #edf2f7; color: #2d3748; padding: 2px 8px; border-radius: 12px; font-size: 12px; margin-right: 6px; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
+th { background: #edf2f7; }
+</style>
+</head>
+<body>
 
-**Live Interactive Dashboard:** [Power BI Service Report](https://app.powerbi.com/groups/me/reports/5d4c9df0-6996-4a1d-827f-f8cdec6b8aaf/4400d65d177d276c579a?experience=power-bi&bookmarkGuid=51c576dffc9ee837d107)
-**Source Dataset:** [Maven Analytics - US Candy Distributor](https://mavenanalytics.io/data-playground/us-candy-distributor)
-**Design Reference:** [Power BI Dashboard Tutorial](https://youtu.be/LQa0SiuZfhA?si=iypdeo2uI4-U0ciw)
+<h1>Candora Confectionery Co. – RFM Customer Analytics</h1>
 
----
+<p>
+<span class="badge">SQL</span>
+<span class="badge">Python</span>
+<span class="badge">Pandas</span>
+<span class="badge">Power BI</span>
+<span class="badge">RFM Segmentation</span>
+<span class="badge">Customer Analytics</span>
+</p>
 
-## 1. Executive Summary
+<p>
+<strong>Live Dashboard:</strong> <a href="https://app.powerbi.com/groups/me/reports/5d4c9df0-6996-4a1d-827f-f8cdec6b8aaf/4400d65d177d276c579a">Power BI Report</a><br>
+<strong>Source Dataset:</strong> <a href="https://mavenanalytics.io/data-playground/us-candy-distributor">Maven Analytics – US Candy Distributor</a>
+</p>
 
-### Business Problem
-Candora Confectionery Co. generated **$138,284.12** in total sales across **5,044 unique customers** between 2021 and 2024, yet **99.4% of customers (5,015 out of 5,044)** placed orders on only a single purchase date. Consequently, **66.04% of the customer base (3,331 customers)** has not purchased within 365 days of the snapshot date (`2024-12-31`), putting **$90,903.57 (65.7% of historical revenue)** at risk of permanent attrition.
+<!-- ===================== DATA MODEL ===================== -->
+<h2>Data Model</h2>
+<p>
+<em>(Upload your Power BI star-schema screenshot to the images folder and replace the placeholder below)</em>
+</p>
+<pre>
+![Data Model](images/data_model.png)
+</pre>
+<p>
+Star-schema design:
+</p>
+<ul>
+  <li><strong>customers_rfm</strong> (dimension) – one row per customer with Recency, Frequency, Monetary scores and segment labels</li>
+  <li><strong>transactions</strong> (fact) – cleaned order lines linked by <code>customer_id</code> (1-to-many)</li>
+</ul>
 
-### Methodology
-1. **SQL Data Preparation (`SQLQuery.sql`):** Inspected raw fact and dimension tables, verified zero nulls across primary keys, standardized date formats using `TRY_CONVERT`, and exported a clean transactional table (`dbo.candy_sales`).
-2. **Python Deduplication and RFM Modeling (`DA.ipynb`):** Removed 313 duplicate line items (`10,194` to `9,881` rows), engineered Recency, Frequency, and Monetary metrics anchored to `2024-12-31`, resolved severe frequency skewness using rule-based frequency scoring (`np.select`), and classified customers into six behavioral segments.
-3. **Power BI Star-Schema Modeling and Visualization (`RFM Customer Analytics.pbix`):** Built a 1-to-many star relationship (`customers_rfm` to `transactions`), authored core DAX measures, and designed a two-page interactive report with bookmark toggles and cross-filtering slicers.
+<!-- ===================== EXECUTIVE SUMMARY ===================== -->
+<h2>1. Executive Summary</h2>
+<p>
+Candora sold <strong>$138,284</strong> of candy to <strong>5,044 customers</strong> between 2021–2024.  
+Almost every customer (99.4%) bought only once. As a result, <strong>66% of customers</strong> have not returned in over a year, putting <strong>$90,900 (66% of all revenue)</strong> at risk of being lost forever.
+</p>
+<p>
+This project used SQL + Python to clean the data, build RFM scores, and create six clear customer segments.  
+A Power BI dashboard then turns those segments into actionable views for marketing and sales teams.
+</p>
 
-### Skills Demonstrated
-* **SQL Server (T-SQL):** Schema inspection, null auditing, data type casting (`TRY_CONVERT`), table extraction.
-* **Python (`Pandas`, `NumPy`, `Matplotlib`, `Seaborn`):** Deduplication, customer-level aggregation, quintile ranking (`pd.qcut`), rule-based scoring (`np.select`), distribution diagnostics.
-* **Power BI:** Star-schema data modeling, DAX measure development, bookmark-driven view switching, KPI card design, dynamic slicer filtering.
-* **Business Analytics:** RFM customer segmentation, churn cohort diagnosis, product margin evaluation, geographic market sizing.
+<!-- ===================== BUSINESS PROBLEM ===================== -->
+<h2>2. Business Problem</h2>
+<p>
+Candora’s growth is driven almost entirely by new customers. Very few people come back for a second purchase.  
+The company needed answers to three simple questions:
+</p>
+<ul>
+  <li>Which customers are most valuable right now?</li>
+  <li>Which customers are about to leave (or have already left)?</li>
+  <li>Where should marketing effort and budget go first?</li>
+</ul>
+<p>
+Without clear segments, every customer looks the same and marketing money is wasted.
+</p>
 
----
+<!-- ===================== METHODOLOGY ===================== -->
+<h2>3. Methodology</h2>
+<ol>
+  <li><strong>SQL cleaning</strong> – Checked for nulls, fixed date formats, and extracted a clean transaction table.</li>
+  <li><strong>Python cleaning & RFM scoring</strong> – Removed 313 duplicate rows, calculated Recency / Frequency / Monetary values, and created segment labels.</li>
+  <li><strong>Power BI modeling</strong> – Built a star schema, wrote key DAX measures, and designed an interactive two-page report.</li>
+</ol>
 
-## 2. Repository Structure
+<p><strong>Sample code – removing duplicates (from DA.ipynb):</strong></p>
+<pre>
+df.duplicated().sum()          # 313 duplicates found
+df.drop_duplicates(inplace=True)
+df.duplicated().sum()          # 0 remaining
+</pre>
 
-```text
-Candora-RFM-Customer-Analytics/
-|-- Dataset/
-|   |-- Candy_Factories.csv                  # Factory coordinates and names (5 rows)
-|   |-- Candy_Products.csv                   # Product catalog, unit prices, and unit costs (15 rows)
-|   |-- Candy_Sales.csv                      # Raw transactional sales data (10,194 rows)
-|   |-- Candy_Targets.csv                    # Divisional sales targets (3 rows)
-|   |-- candy_distributor_data_dictionary.csv # Official Maven Analytics field definitions
-|-- images/
-|   |-- home.png                             # Landing page and Key Metrics Glossary
-|   |-- sales.png                            # Business Overview - Sales view
-|   |-- customers.png                        # Business Overview - Customers view
-|   |-- country.png                          # RFM Analysis - Country Performance Summary
-|   |-- segment.png                          # RFM Analysis - Segment Performance Summary
-|   |-- data_model.png                       # Power BI Star-Schema Data Model view
-|-- SQLQuery.sql                             # SQL Server data cleaning and extraction script
-|-- DA.ipynb                                 # Python deduplication, RFM scoring, and EDA notebook
-|-- candora_rfm_dashboard_data.xlsx          # Cleaned multi-sheet workbook powering Power BI
-|-- RFM Customer Analytics.pbix              # Interactive Power BI Desktop report
-|-- README.md                                # Project documentation and case study
-```
+<p><strong>Sample code – rule-based frequency scoring (because 99.4% of customers bought only once):</strong></p>
+<pre>
+# Standard pd.qcut failed because almost everyone had frequency = 1
+# Solution: business rules with np.select
+conditions = [
+    df['frequency'] >= 3,
+    df['frequency'] == 2,
+    df['frequency'] == 1
+]
+choices = [5, 3, 1]
+df['f_score'] = np.select(conditions, choices, default=1)
+</pre>
 
----
+<p><strong>Sample code – core RFM aggregation:</strong></p>
+<pre>
+snapshot_date = pd.Timestamp('2024-12-31')
 
-## 3. Data Dictionary
+rfm = df.groupby('customer_id').agg(
+    recency = ('order_date', lambda x: (snapshot_date - x.max()).days),
+    frequency = ('order_date', 'nunique'),
+    monetary = ('sales', 'sum'),
+    profit = ('gross_profit', 'sum')
+).reset_index()
+</pre>
 
-### Transactional and Product Tables (`transactions` / Raw CSVs)
+<!-- ===================== SKILLS ===================== -->
+<h2>4. Skills Demonstrated</h2>
+<ul>
+  <li><strong>SQL Server (T-SQL)</strong> – null checks, date standardization with TRY_CONVERT, table extraction</li>
+  <li><strong>Python (Pandas, NumPy)</strong> – deduplication, customer-level aggregation, custom scoring with np.select</li>
+  <li><strong>Power BI</strong> – star-schema modeling, DAX measures, interactive slicers & bookmarks</li>
+  <li><strong>Business Analytics</strong> – RFM segmentation, churn diagnosis, revenue-at-risk calculation</li>
+</ul>
 
-| Field Name | Source Table | Data Type | Description |
-| :--- | :--- | :--- | :--- |
-| `order_id` | `Candy_Sales` | Text | Unique product-level order identifier (`US-YYYY-CustomerID-ProductCode`) |
-| `order_date` | `Candy_Sales` | Date | Date the customer order was placed (2021-01-01 to 2024-12-30) |
-| `customer_id` | `Candy_Sales` | Integer | Unique identifier for each purchasing customer (5,044 distinct) |
-| `country` | `Candy_Sales` | Text | Customer country (`United States` or `Canada`) |
-| `city` / `state` / `region` | `Candy_Sales` | Text | Customer city, state/province, and sales region (`Pacific`, `Atlantic`, `Interior`, `Gulf`) |
-| `division` | `Candy_Sales` | Text | Product category (`Chocolate`, `Other`, `Sugar`) |
-| `product_id` / `product_name` | `Candy_Products` | Text | Unique SKU code and commercial product name |
-| `sales` | `Candy_Sales` | Float | Total line-item revenue in USD (`Unit Price * Units`) |
-| `units` | `Candy_Sales` | Integer | Quantity of units sold in the transaction line |
-| `gross_profit` / `cost` | `Candy_Sales` | Float | Gross profit (`Sales - Cost`) and product manufacturing cost in USD |
+<!-- ===================== RESULTS & RECOMMENDATIONS ===================== -->
+<h2>5. Results & Business Recommendations</h2>
 
-### Engineered Customer Table (`customers_rfm`)
+<h3>Customer Segments (as of 31 Dec 2024)</h3>
+<table>
+  <tr>
+    <th>Segment</th>
+    <th>Customers</th>
+    <th>% of Customers</th>
+    <th>Total Sales</th>
+    <th>% of Sales</th>
+    <th>Avg Sales / Customer</th>
+  </tr>
+  <tr>
+    <td><strong>Lost</strong></td>
+    <td>3,331</td>
+    <td>66.0%</td>
+    <td>$90,904</td>
+    <td>65.7%</td>
+    <td>$27.29</td>
+  </tr>
+  <tr>
+    <td><strong>At Risk</strong></td>
+    <td>423</td>
+    <td>8.4%</td>
+    <td>$19,794</td>
+    <td>14.3%</td>
+    <td>$46.79</td>
+  </tr>
+  <tr>
+    <td><strong>Champions</strong></td>
+    <td>251</td>
+    <td>5.0%</td>
+    <td>$11,759</td>
+    <td>8.5%</td>
+    <td>$46.85</td>
+  </tr>
+  <tr>
+    <td><strong>Needs Attention</strong></td>
+    <td>636</td>
+    <td>12.6%</td>
+    <td>$8,181</td>
+    <td>5.9%</td>
+    <td>$12.86</td>
+  </tr>
+  <tr>
+    <td><strong>New</strong></td>
+    <td>376</td>
+    <td>7.5%</td>
+    <td>$4,825</td>
+    <td>3.5%</td>
+    <td>$12.83</td>
+  </tr>
+  <tr>
+    <td><strong>Loyal</strong></td>
+    <td>27</td>
+    <td>0.5%</td>
+    <td>$2,821</td>
+    <td>2.0%</td>
+    <td>$104.47</td>
+  </tr>
+</table>
 
-| Field Name | Source | Data Type | Description |
-| :--- | :--- | :--- | :--- |
-| `recency` | `DA.ipynb` | Integer | Days elapsed between the customer's last purchase and `2024-12-31` |
-| `frequency` | `DA.ipynb` | Integer | Count of distinct purchase dates (`order_date`) per customer |
-| `monetary` | `DA.ipynb` | Float | Total cumulative revenue (`sales`) generated by the customer |
-| `profit` | `DA.ipynb` | Float | Total cumulative gross profit generated by the customer |
-| `r_score` | `DA.ipynb` | Integer | Recency quintile score (`5` = most recent, `1` = oldest) |
-| `f_score` | `DA.ipynb` | Integer | Rule-based frequency score (`5` for 3+ dates, `3` for 2 dates, `1` for 1 date) |
-| `m_score` | `DA.ipynb` | Integer | Monetary quintile score (`5` = highest spend, `1` = lowest spend) |
-| `rfm_score` | `DA.ipynb` | Text | Concatenated 3-digit RFM score (`r_score` + `f_score` + `m_score`) |
-| `segment` | `DA.ipynb` | Text | Assigned tier (`Champions`, `Loyal`, `New`, `At Risk`, `Needs Attention`, `Lost`) |
-| `churn_flag` | `DA.ipynb` | Integer | Binary churn indicator (`1` if `recency > 365` days, else `0`) |
+<h3>Key Insights</h3>
+<ul>
+  <li><strong>99.4%</strong> of customers bought on only one date → almost no repeat business.</li>
+  <li>The tiny <strong>Loyal</strong> group (27 people) spends nearly <strong>4×</strong> more than the average customer.</li>
+  <li><strong>$90,900</strong> of historical revenue sits in the Lost segment and is at high risk of never returning.</li>
+  <li>Chocolate products drive 93% of sales and have healthy margins; Sugar products are far below target.</li>
+</ul>
 
----
+<h3>Recommendations</h3>
+<ol>
+  <li><strong>Win-back campaign</strong> for the 3,331 Lost customers (especially those with high past monetary value).</li>
+  <li><strong>Protect the At Risk group</strong> (423 customers) with a special offer before they slip into Lost.</li>
+  <li><strong>Turn one-time buyers into Loyal</strong> – even a small increase in second purchases has huge revenue impact.</li>
+  <li><strong>Focus marketing budget</strong> on Champions + At Risk first (highest spend and highest risk).</li>
+  <li>Investigate why Sugar division is so far below its sales target.</li>
+</ol>
 
-## 4. Data Cleaning and Frequency Distribution Challenge
+<!-- ===================== NEXT STEPS ===================== -->
+<h2>6. Next Steps</h2>
+<ul>
+  <li>Add a simple “next best action” column for each segment (e.g., “Send 15% coupon”, “Invite to loyalty program”).</li>
+  <li>Track segment movement month-over-month to measure campaign success.</li>
+  <li>Combine RFM scores with product affinity to create more personalized offers.</li>
+  <li>Schedule the RFM calculation to refresh automatically every month.</li>
+</ul>
 
-### Step-by-Step Cleaning Summary
-1. **Null and Schema Audit (`SQLQuery.sql`):** Checked `Order_ID`, `Order_Date`, `Customer_ID`, and `Product_ID` across 10,194 raw rows; zero null records were found. Standardized mixed date strings into `DATETIME2` using `COALESCE(TRY_CONVERT(..., 105), TRY_CONVERT(..., 120))` and dropped non-analytical shipping/postal fields (`Row ID`, `Ship Date`, `Ship Mode`, `Postal Code`).
-2. **Duplicate Line-Item Removal (`DA.ipynb`):** Dropping row-level shipping identifiers exposed **313 exact duplicate product line items** (all within the `Chocolate` division, totaling **$3,499.51** in inflated revenue). Removing duplicates reduced the dataset to **9,881 clean transactions** while preserving all **5,044 unique customers**.
+<hr>
+<p style="font-size: 14px; color: #666;">
+<strong>Tools used:</strong> SQL Server • Python (Pandas, NumPy) • Power BI • Jupyter Notebook<br>
+<strong>Dataset:</strong> <a href="https://mavenanalytics.io/data-playground/us-candy-distributor">Maven Analytics – US Candy Distributor</a>
+</p>
 
-### Before vs. After Cleaning Comparison
-
-| Metric | Raw Dataset (`Candy_Sales`) | Cleaned Dataset (`transactions`) | Change / Impact |
-| :--- | :---: | :---: | :--- |
-| **Total Rows** | 10,194 | 9,881 | -313 duplicate rows removed |
-| **Unique Customers** | 5,044 | 5,044 | 100% customer coverage preserved |
-| **Unique Product Order IDs** | 8,549 | 8,549 | 0 valid orders lost |
-| **Total Sales** | $141,783.63 | $138,284.12 | -$3,499.51 duplicate inflation removed |
-| **Total Gross Profit** | $93,442.80 | $91,076.41 | 65.86% clean gross margin |
-| **Total Units Sold** | 38,654 | 37,667 | -987 duplicate units removed |
-
-### How the Frequency Skewness Issue Was Solved
-During RFM scoring in `DA.ipynb`, standard 5-bin quantile splitting (`pd.qcut`) failed on `frequency` because **5,015 out of 5,044 customers (99.4%) ordered on only 1 distinct date** (with only 22 customers having 2 dates and 7 customers having 3 to 5 dates). Identical bin edges prevented `qcut` from creating five distinct quintiles.
-* **Resolution:** Replaced quantile binning on `frequency` with explicit business-rule thresholds via `np.select` (`frequency >= 3` scored `5`, `frequency == 2` scored `3`, and `frequency == 1` scored `1`), and isolated multi-visit buyers (`frequency >= 2` within 365 days) into a dedicated **Loyal** segment while segmenting single-visit buyers by **Recency** and **Monetary** scores.
-
----
-
-## 5. SQL and Python Workflow Results
-
-### SQL Preparation (`SQLQuery.sql`)
-* **What was done:** Selected the 14 core business columns from `dbo.fact_sales`, standardized `Order_Date` formats, and materialized `dbo.candy_sales`.
-* **Query Verification Result:** Confirmed `0` nulls in key columns and verified two distinct markets (`United States` and `Canada`).
-
-### Python RFM Segmentation Output (`DA.ipynb`)
-* **What was done:** Aggregated `transactions` at the `customer_id` grain using `2024-12-31` as the snapshot date, computed `r_score`, `f_score`, and `m_score`, and validated that zero customers remained `Unassigned`.
-
-| RFM Segment | Definition Rule | Customers | Share of Customers | Total Sales | Share of Sales | Avg Sales / Customer | Avg Recency (Days) | Avg Freq |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Lost** | `recency > 365` | 3,331 | 66.0% | $90,903.57 | 65.7% | $27.29 | 835 | 1.00 |
-| **At Risk** | `91-365 days` and `M >= 4` | 423 | 8.4% | $19,793.76 | 14.3% | $46.79 | 206 | 1.00 |
-| **Champions** | `<= 90 days` and `M >= 4` | 251 | 5.0% | $11,759.28 | 8.5% | $46.85 | 44 | 1.00 |
-| **Needs Attention** | `91-365 days` and `M < 4` | 636 | 12.6% | $8,181.47 | 5.9% | $12.86 | 205 | 1.00 |
-| **New** | `<= 90 days` and `M < 4` | 376 | 7.5% | $4,825.40 | 3.5% | $12.83 | 41 | 1.00 |
-| **Loyal** | `<= 365 days` and `F >= 2` | 27 | 0.5% | $2,820.64 | 2.0% | $104.47 | 113 | 2.48 |
-
----
-
-## 6. Data Model and Core DAX Measures
-
-### Star-Schema Relationship
-The Power BI model connects the customer-level dimension table (`customers_rfm`, 5,044 unique rows) to the transaction fact table (`transactions`, 9,881 rows) via a **1-to-Many (`1:*`)** single-direction filter on `customer_id`.
-
-![Data Model Diagram](images/data_model.png)
-
-### Core DAX Measures
-
-```dax
-// 1. Total Revenue
-Total Sales = SUM ( transactions[sales] )
-
-// 2. Distinct Purchasing Customers
-Total Customers = DISTINCTCOUNT ( transactions[customer_id] )
-
-// 3. Revenue per Active/Filtered Customer
-Avg Sales per Customer = DIVIDE ( [Total Sales], [Total Customers] )
-
-// 4. Customer Churn Rate (Anchored to Dec 31, 2024 Snapshot)
-Churn Rate % =
-DIVIDE (
-    CALCULATE (
-        DISTINCTCOUNT ( transactions[customer_id] ),
-        customers_rfm[churn_flag] = 1
-    ),
-    [Total Customers]
-)
-```
-
----
-
-## 7. Data Storytelling and Interactive Dashboard Walkthrough
-
-1. **Home Page and Metrics Glossary (`images/home.png`):** Provides one-click navigation into **Business Overview** and **RFM Analysis**, paired with a **Key Metrics Glossary** defining `Churn Rate`, `Recency (R)`, `Frequency (F)`, `Monetary (M)`, and `Avg Sales per Customer` so stakeholders interpret every KPI consistently.
-   ![Home Page](images/home.png)
-
-2. **Business Overview - Sales and Customers Views (`images/sales.png` and `images/customers.png`):** Tracks top-level KPIs (**$138K Total Sales**, **5K Total Customers**, **66.0% Churn Rate %**, **$27.4 AOV**) with six dynamic slicers (`Year`, `Quarter`, `Month`, `Country`, `Segment`, `Is Churned`), a **Clear all slicers** reset button, and bookmark buttons toggling between **Sales** and **Customers** across segment retention bars and time-series trends.
-   ![Business Overview - Sales](images/sales.png)
-   ![Business Overview - Customers](images/customers.png)
-
-3. **RFM Analysis - Country and Segment Views (`images/country.png` and `images/segment.png`):** Breaks down average RFM scores (`Avg F`, `Avg R`, `Avg M`), `Avg Sales per Customer`, and churn trajectories across geographies and customer segments using interactive **Segment** and **Country** bookmark toggles.
-   ![RFM Analysis - Country](images/country.png)
-   ![RFM Analysis - Segment](images/segment.png)
-
----
-
-## 8. Key Analytical Insights
-
-* **Strong YoY Top-Line Expansion:** Annual revenue grew from **$28,367 (2021)** and **$28,210 (2022)** to **$35,876 (2023, +27.2%)** and **$45,831 (2024, +27.7%)**, driven almost entirely by new customer acquisition (expanding from 991 customers in 2021 to 1,713 in 2024).
-* **Late-Year Seasonal Concentration:** **38.2% of total revenue ($52,766)** occurs in **Q4**, peaking in **November ($20,151)** and **December ($20,673)** alongside a **September surge ($18,876)**, whereas **February ($3,862)** represents the annual trough.
-* **Repeat Buyers Generate Nearly 4x Revenue:** The **27 Loyal customers** average **$104.47 in sales** compared to the overall average of **$27.42**, confirming that converting one-time buyers into second-time buyers is the single highest-leverage growth driver.
-* **Product Division Imbalance vs. Targets:** **Chocolate** generates **$128,193 (92.7% of sales)** at a **67.4% margin** (far exceeding its $27,000 target), and **Other** achieves **$9,663** (beating its $3,000 target, led by *Lickable Wallpaper* at $7,860). Conversely, **Sugar** reached only **$427.48** against a **$15,000 target** (2.8% attainment), while *Kazookles* operates on a thin **7.7% gross margin** ($3.25 price vs. $3.00 cost).
-* **High-Value Canadian Cohort:** While the **United States** accounts for **97.9% of sales ($135,413 across 5,009 customers)**, **Canada** (**63 customers, $2,871 sales**) delivers a **68.6% higher spend per customer ($45.57 vs. $27.03)**.
-* **Methodological Note on Historical Year Churn:** Because `churn_flag` is anchored to `2024-12-31` (`recency > 365`), filtering `Churn Rate %` by historical purchase years (2021-2023) displays 98.2%-99.5% churn because any customer whose final purchase occurred prior to 2024 automatically exceeds the 365-day inactivity threshold.
-
----
-
-## 9. Business Recommendations
-
-1. **Launch a 90-to-180 Day Win-Back Campaign for `At Risk` Buyers:** Target the **423 At Risk customers** (who already spend **$46.79 on average**, totaling **$19,794**) with personalized replenishment reminders and time-limited bundle offers before they cross the 365-day mark into the `Lost` segment.
-2. **Automate a Second-Purchase Onboarding Flow for `Champions` and `New` Customers:** Because **99.4% of customers buy only once**, trigger an automated post-purchase discount 21 to 30 days after a customer's first order (`251 Champions` and `376 New` buyers) to convert single-visit shoppers into high-value `Loyal` repeat buyers ($104.47 average spend).
-3. **Capitalize on Q4 and September Seasonal Peaks:** Front-load inventory and paid acquisition ahead of **September** and **November-December** (38.2% of annual sales), while introducing Valentine's Day / Q1 promotional bundles to lift **February** revenue ($3,862).
-4. **Rebalance Product Portfolio and Targets:** Re-evaluate the unrealistic **$15,000 Sugar division target** (or cross-merchandise *Sugar* items as checkout add-ons to *Wonka Bar* orders), and review pricing or supplier costs on **Kazookles** (7.7% margin) to protect profitability.
-5. **Expand Acquisition in Canada and Top US Regions:** Replicate high-performing Pacific (**$45,165**) and Atlantic (**$40,153**) distribution playbooks in **Canada**, where average customer spend (**$45.57**) significantly outperforms the US (**$27.03**).
-
----
-
-## 10. Next Steps
-
-1. **Dynamic Rolling Churn Measure in DAX:** Add a dynamic `Rolling 365-Day Churn %` DAX measure evaluated relative to `MAX(transactions[order_date])` in the current filter context so historical year-over-year churn trends can be analyzed alongside the static `2024-12-31` snapshot.
-2. **Cohort Retention Matrix:** Build a quarterly acquisition cohort heatmap in Python and Power BI to track repeat-purchase conversion rates across 2021-2024 cohorts.
-3. **Automated ETL Pipeline:** Replace manual Excel exports between SQL Server and Power BI with a scheduled Python ETL script or Power Query direct SQL connection so RFM scores and segment assignments refresh automatically as new orders arrive.
+</body>
+</html>
